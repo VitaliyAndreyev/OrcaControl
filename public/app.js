@@ -17,7 +17,7 @@ function asText(v){return v==null?'':typeof v==='string'?v:JSON.stringify(v,null
 function badge(s){return el('span','status '+s.replace(/[^\w-]/g,''),statuses[s]||s)}
 function setToast(t,err=false){$('#toast').textContent=t;$('#toast').className=err?'error':''}
 async function request(path,opts){const r=await fetch(path,{cache:'no-store',...opts});const j=await r.json();if(!r.ok)throw Error(j.error||'Ошибка сервера');return j}
-function selectTab(name){tab=name;auxEpoch++;document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('active',b.dataset.tab===name));selected=null;$('#details').hidden=true;renderView();if(['audit','worktrees'].includes(name))reloadAux(name)}
+function selectTab(name){tab=name;auxEpoch++;document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('active',b.dataset.tab===name));selected=null;$('#details').hidden=true;renderView();if(['audit','worktrees'].includes(name))reloadAux(name);if(name==='tracker')loadTrackerCatalog()}
 async function reload(fresh=false){
  if(loading||busy)return;loading=true;$('#refresh').disabled=true;
  try{
@@ -28,7 +28,7 @@ async function reload(fresh=false){
   if(data.errors?.length)$('#banner').title=data.errors.map(e=>e.section+': '+e.message).join('\n');
   $('#runs').replaceChildren();(data.runs||[]).forEach(r=>{const o=el('option','',title(r));o.value=id(r);$('#runs').append(o)});$('#runs').value=current;
   $('#objective').textContent=title((data.runs||[]).find(r=>id(r)===current)||{title:'Нет активных сессий'});
-  renderStats();if(tab!=='plan'&&!selected)renderView();if(['audit','worktrees'].includes(tab)&&!selected)reloadAux(tab)
+  renderStats();if(!['plan','tracker'].includes(tab)&&!selected)renderView();if(['audit','worktrees'].includes(tab)&&!selected)reloadAux(tab)
  }catch(e){online=false;$('#freshness').textContent='Данные устарели';$('#banner').textContent='Нет актуального соединения: '+e.message;$('#mode').textContent='Ошибка подключения';setToast('Показанные ранее данные могут быть устаревшими.',true)}
  finally{loading=false;$('#refresh').disabled=false}
 }
@@ -74,6 +74,7 @@ function renderView(){
   for(const x of a)wrap.append(row(x.head,x.sub,x.stat,x.kind?action('Открыть',()=>openDetails(x.kind,x.key)):null));
   $('#view').replaceChildren(wrap);return;
  }
+ if(tab==='tracker')return empty('Чтение локальных Markdown проектов…');
  if(tab==='plan')return renderPlan();
  if(tab==='audit'||tab==='worktrees'){empty('Загрузка…');return}
  if(['graph','board','list'].includes(tab)){
@@ -97,7 +98,7 @@ async function reloadAux(kind){
   const wrap=el('div','stack');wrap.append(action('Экспорт JSON',()=>download(JSON.stringify(result,null,2),kind+'.json')));
   if(kind==='audit'){
    if(result.error)wrap.append(el('p','error',result.error));
-   for(const a of result.rows||[])wrap.append(row(a.phase+' · '+a.mode,[a.time,a.session,a.operationId,a.requestId].filter(Boolean).join(' · '),a.phase==='unknown'?'blocked':null));
+   for(const a of result.rows||[])wrap.append(row(a.phase+' · '+a.mode,[a.time,a.session,a.operationId,a.requestId,a.trackerProject,a.trackerFeature,a.trackerTicket].filter(Boolean).join(' · '),a.phase==='unknown'?'blocked':null));
   }else for(const a of result.worktrees||[])wrap.append(row(title(a),[a.branch,a.path,a.id,a.repoId].filter(Boolean).join(' · ')||asText(a),state(a)));
   if(wrap.children.length===1)wrap.append(el('p','empty','Нет записей.'));$('#view').replaceChildren(wrap)
  }catch(e){if(tab===kind&&epoch===auxEpoch)empty('Недоступно: '+e.message)}
@@ -135,6 +136,117 @@ function renderPlan(){
  },''));
  $('#view').replaceChildren(shell);
 }
+let trackerEpoch=0,trackerProjects=[],trackerFeatureList=[],trackerSelectedProject='',trackerSelectedFeature='',trackerSnapshot=null,trackerView='graph',trackerQuery='',trackerStatus='',trackerTicket=null,trackerProblem='';
+const trackerIsCurrent=e=>tab==='tracker'&&trackerEpoch===e;
+const trackerBadge=t=>el('span','status '+(t.resolved?'completed':t.dispatchable?'ready':t.problems.length||t.unresolved.length?'blocked':'pending'),t.status);
+const trackerReadyText=t=>t.dispatchable?'Кандидат к запуску':t.resolved?'Resolved':t.problems.length?'Ошибка формата':t.unresolved.length?'Есть блокировки':'Не готов к передаче';
+async function loadTrackerCatalog(){
+ const e=++trackerEpoch;trackerProblem='';trackerSnapshot=null;trackerTicket=null;
+ try{
+  const c=await request('/api/tracker/projects');if(!trackerIsCurrent(e))return;
+  trackerProjects=c.projects||[];trackerProblem=c.error||'';
+  if(!trackerProjects.some(p=>p.id===trackerSelectedProject&&!p.error))trackerSelectedProject=trackerProjects.find(p=>!p.error)?.id||'';
+  if(!trackerSelectedProject){trackerFeatureList=[];renderTracker();return}
+  await loadTrackerFeatures(trackerSelectedProject);
+ }catch(err){if(trackerIsCurrent(e)){trackerProblem=err.message;renderTracker()}}
+}
+async function loadTrackerFeatures(project){
+ const e=++trackerEpoch;trackerSelectedProject=project;trackerSnapshot=null;trackerTicket=null;trackerFeatureList=[];trackerProblem='';
+ renderTracker();
+ try{
+  const r=await request('/api/tracker/features?'+new URLSearchParams({project}));if(!trackerIsCurrent(e))return;
+  trackerFeatureList=r.features||[];trackerProblem=(r.problems||[]).join('\n');
+  if(!trackerFeatureList.some(f=>f.id===trackerSelectedFeature))trackerSelectedFeature=trackerFeatureList[0]?.id||'';
+  if(trackerSelectedFeature)await loadTrackerFeature(trackerSelectedFeature);else renderTracker();
+ }catch(err){if(trackerIsCurrent(e)){trackerProblem=err.message;renderTracker()}}
+}
+async function loadTrackerFeature(feature,keepTicket=false){
+ const e=++trackerEpoch;trackerSelectedFeature=feature;trackerSnapshot=null;if(!keepTicket)trackerTicket=null;
+ renderTracker();
+ try{const r=await request('/api/tracker/feature?'+new URLSearchParams({project:trackerSelectedProject,feature}));if(!trackerIsCurrent(e))return;trackerSnapshot=r;trackerProblem='';if(!r.tickets.some(t=>t.filename===trackerTicket))trackerTicket=null;renderTracker()}
+ catch(err){if(trackerIsCurrent(e)){trackerProblem=err.message;renderTracker()}}
+}
+function trackerSelect(items,val,change,placeholder){
+ const s=el('select');s.setAttribute('aria-label',placeholder);const o=el('option','',placeholder);o.value='';s.append(o);
+ for(const item of items){const opt=el('option','',item.name||item.id);opt.value=item.id;opt.disabled=!!item.error;s.append(opt)}s.value=val;s.onchange=()=>{if(s.value)change(s.value)};return s;
+}
+function trackerDetail(t,container,f){
+ container.replaceChildren();if(!t)return;
+ const head=el('div','detailhead');head.append(el('h3','','Issue '+t.number+' · '+t.title),action('Закрыть',()=>{trackerTicket=null;container.replaceChildren()}));
+ container.append(head,trackerBadge(t),el('p','muted','Оригинальный файл: '+f.feature+'/issues/'+t.filename),el('p','',trackerReadyText(t)));
+ if(t.deps.length)container.append(el('p','dependency','Зависимости: '+t.deps.join(', ')));
+ for(const p of t.problems)container.append(el('p','error',p));
+ if(t.checks.length){const checks=el('div','tracker-checks');checks.append(el('h3','','Критерии из файла · '+t.checks.filter(c=>c.checked).length+'/'+t.checks.length));for(const c of t.checks)checks.append(el('p','',(c.checked?'☑ ':'☐ ')+c.text));container.append(checks)}
+ const details=el('details','tracker-markdown');details.open=true;details.append(el('summary','','Оригинальный Markdown (только чтение)'),el('pre','',t.markdown));container.append(details);
+ if(!t.dispatchable){container.append(el('p','muted','Передача недоступна: состояние, тип тикета или зависимости не позволяют.'));return}
+ if(f.source==='local'&&mode!=='live'){container.append(el('p','muted','Реальный трекер доступен только на чтение в режиме демонстрации. Для передачи запусти Orca Live.'));return}
+ const form=el('form','tracker-send'), label=el('label','','Действующий чат-координатор');
+ const sel=el('select');const nil=el('option','','Выбери координатора…');nil.value='';sel.append(nil);
+ for(const a of data.agents||[]){const aid=agentId(a);if(!aid||String(a.surface||a.kind||'').toLowerCase().includes('terminal'))continue;const o=el('option','',title(a));o.value=aid;sel.append(o)}sel.required=true;label.append(sel);
+ const send=el('button','','Передать тикет');send.type='submit';form.append(label,send,el('p','muted','На сервере повторно проверяется состояние Markdown и выбранный feature. Поручение содержит путь к оригиналу; передача не запускает worker напрямую.'));
+ form.onsubmit=async ev=>{ev.preventDefault();if(busy||!sel.value)return;
+  if(!online){setToast('Нет актуального соединения Orca. Нажми Обновить.',true);return}
+  if(!confirm('Передать именно этот тикет выбранному координатору? Статусы Markdown не будут изменены.'))return;
+  busy=true;send.disabled=true;
+  const payload={id:sel.value,project:f.project,feature:f.feature,ticket:t.filename,revision:f.revision,confirmed:true,operationId:crypto.randomUUID?.()||('local-'+Date.now()+'-'+Math.random().toString(36).slice(2))};
+  try{const r=await request('/api/tracker/handoff',{method:'POST',headers:{'Content-Type':'application/json','X-CSRF-Token':csrf},body:JSON.stringify(payload)});setToast(r.demo?'Демо: поручение добавлено.':r.accepted?'Orca приняла запрос. Результат ещё не подтверждён.':'Результат не подтверждён; проверь журнал и Orca.',!r.accepted&&!r.demo);send.disabled=true}
+  catch(err){setToast('Запрос не подтверждён: '+err.message+'. Обнови данные и проверь Orca перед повтором.',true)}
+  finally{busy=false}
+ };
+ container.append(form)
+}
+function trackerCard(t,onClick){
+ const c=el('button','card');c.type='button';c.dataset.ticketId=t.filename;c.append(trackerBadge(t),el('strong','',t.number+' · '+t.title),el('p','',trackerReadyText(t)));
+ if(t.deps.length)c.append(el('p','dependency','Blocked by: '+t.deps.map(x=>x.split('-')[0]).join(', ')));
+ if(t.checks.length)c.append(el('p','muted','Критерии '+t.checks.filter(x=>x.checked).length+'/'+t.checks.length));c.onclick=onClick;return c;
+}
+function trackerGraph(tickets,all,container,open){
+ const by=new Map(all.map(t=>[t.filename,t])), depthCache=new Map();
+ function depth(k,seen=new Set()){if(depthCache.has(k))return depthCache.get(k);if(seen.has(k)||!by.has(k))return 0;const path=new Set(seen);path.add(k);const d=Math.min(25,1+Math.max(-1,...by.get(k).deps.map(p=>depth(p,path))));depthCache.set(k,d);return d}
+ const sc=el('div','graph'), inner=el('div','graph-inner'), cols=new Map();
+ for(const t of [...tickets].sort((a,b)=>depth(a.filename)-depth(b.filename))){const d=depth(t.filename);if(!cols.has(d)){const col=el('div','column');col.append(el('h3','','ЭТАП '+(d+1)));inner.append(col);cols.set(d,col)}cols.get(d).append(trackerCard(t,()=>open(t)))}
+ sc.append(inner);container.replaceChildren(sc);
+ requestAnimationFrame(()=>{if(!inner.isConnected)return;const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg');svg.classList.add('edges');svg.setAttribute('width',inner.scrollWidth);svg.setAttribute('height',inner.scrollHeight);const r=inner.getBoundingClientRect(),cards=new Map([...inner.querySelectorAll('.card')].map(c=>[c.dataset.ticketId,c]));
+ for(const t of tickets)for(const d of t.deps){const a=cards.get(d),b=cards.get(t.filename);if(!a||!b)continue;const ar=a.getBoundingClientRect(),br=b.getBoundingClientRect(),x=ar.right-r.left,y=ar.top+ar.height/2-r.top,X=br.left-r.left,Y=br.top+br.height/2-r.top,m=(x+X)/2;const p=document.createElementNS(ns,'path');p.setAttribute('d','M'+x+' '+y+' C'+m+' '+y+' '+m+' '+Y+' '+X+' '+Y);p.setAttribute('class','edge '+(by.get(d)?.resolved?'edge-done':''));svg.append(p)}inner.prepend(svg)})
+}
+function renderTracker(){
+ if(tab!=='tracker')return;
+ const root=el('div','tracker-shell');
+ const intro=el('section','plan-header');intro.append(el('h3','','Локальный Markdown-трекер'),el('p','muted','Источник заданий: оригинальные файлы .scratch. Статус Orca не заменяет Status в Markdown.'));
+ const bar=el('div','tracker-selectors');
+ const pl=el('label','','Проект');pl.append(trackerSelect(trackerProjects,trackerSelectedProject,loadTrackerFeatures,'Выбрать проект'));
+ const fl=el('label','','Feature');fl.append(trackerSelect(trackerFeatureList,trackerSelectedFeature,loadTrackerFeature,'Выбрать feature'));
+ bar.append(pl,fl,action('Обновить Markdown',()=>{if(trackerSelectedProject&&trackerSelectedFeature)loadTrackerFeature(trackerSelectedFeature,true);else loadTrackerCatalog()}));
+ intro.append(bar);root.append(intro);
+ for(const p of trackerProjects.filter(p=>p.error))root.append(el('p','error',p.name+': '+p.error));
+ if(trackerProblem)root.append(el('p','error notice-inline',trackerProblem));
+ if(!trackerSelectedProject){root.append(el('div','empty','Нет доступных проектов. Для реальных .scratch настрой ORCA_CONTROL_PROJECTS_FILE (см. руководство). Демо доступно без конфигурации.'));$('#view').replaceChildren(root);return}
+ const f=trackerSnapshot;if(!f){root.append(el('div','empty',trackerFeatureList.length?'Чтение feature…':'Нет найденных feature или выполняется чтение.'));$('#view').replaceChildren(root);return}
+ const facts=el('div','tracker-facts');
+ for(const [k,v] of [['Issues',f.tickets.length],['Resolved',f.tickets.filter(t=>t.resolved).length],['Кандидаты',f.tickets.filter(t=>t.dispatchable).length],['С блокировками/ошибками',f.tickets.filter(t=>t.problems.length||t.unresolved.length).length]]){const box=el('article','stat');box.append(el('strong','',v),el('p','',k));facts.append(box)}
+ root.append(el('p','muted',(f.source==='demo'?'Синтетическое демо':'Оригинальные файлы · только чтение')+' · '+(f.kind==='wayfinder'?'Wayfinder (просмотр)':'Implementation')+' · '+new Date(f.observedAt).toLocaleTimeString()),facts);
+ for(const p of f.problems)root.append(el('p','error',p));
+ if(f.globalUnsafe)root.append(el('p','notice-inline','Есть неоднозначности или неполные данные. Передача тикетов остановлена до исправления в оригинальных файлах.'));
+ const spec=el('details','tracker-markdown');spec.append(el('summary','',f.map?'Открыть map.md':'Открыть spec.md'),el('pre','',f.map||f.spec||'Файл не найден'));root.append(spec);
+ const filter=el('div','tracker-filter');
+ const query=el('input');query.type='search';query.value=trackerQuery;query.placeholder='Название, номер, текст…';query.setAttribute('aria-label','Поиск Markdown Issues');
+ const stat=el('select');stat.setAttribute('aria-label','Фильтр Status');for(const value of ['',...new Set(f.tickets.map(t=>t.status))]){const opt=el('option','',value||'Все Status');opt.value=value;stat.append(opt)}stat.value=trackerStatus;
+ const tabs=el('div','toolbar');const cards=el('section','tracker-cards'),detail=el('aside','details tracker-detail');
+ const open=t=>{trackerTicket=t.filename;trackerDetail(t,detail,f);detail.scrollIntoView({behavior:'smooth',block:'nearest'})};
+ function draw(){
+  const q=trackerQuery.toLowerCase();const found=f.tickets.filter(t=>(!trackerStatus||t.status===trackerStatus)&&(!q||[t.filename,t.title,t.markdown].join(' ').toLowerCase().includes(q)));
+  for(const a of tabs.querySelectorAll('button'))a.classList.toggle('selected-view',a.dataset.view===trackerView);
+  if(!found.length){cards.replaceChildren(el('div','empty','Нет Issues по выбранному фильтру.'));return}
+  if(trackerView==='graph'){trackerGraph(found,f.tickets,cards,open);return}
+  if(trackerView==='board'){const g=el('div','graph');for(const status of [...new Set(found.map(t=>t.status))]){const col=el('div','column'),ts=found.filter(t=>t.status===status);col.append(el('h3','',status+' · '+ts.length));for(const t of ts)col.append(trackerCard(t,()=>open(t)));g.append(col)}cards.replaceChildren(g);return}
+  const list=el('div','stack');for(const t of found)list.append(row(t.number+' · '+t.title,t.status+' · '+trackerReadyText(t),null,action('Открыть',()=>open(t))));cards.replaceChildren(list);
+ }
+ for(const [v,label] of [['graph','Граф'],['board','Доска по Status'],['list','Список']]){const b=action(label,()=>{trackerView=v;draw()});b.dataset.view=v;tabs.append(b)}
+ query.oninput=()=>{trackerQuery=query.value;draw()};stat.onchange=()=>{trackerStatus=stat.value;draw()};
+ filter.append(query,stat,tabs);root.append(filter,cards,detail);$('#view').replaceChildren(root);
+ draw();if(trackerTicket)trackerDetail(f.tickets.find(t=>t.filename===trackerTicket),detail,f);
+}
+
 function openDetails(kind,key){selected={kind,key};renderDetails(selected);$('#details').scrollIntoView({behavior:'smooth',block:'nearest'})}
 function detailText(parent,label,value){let b=el('div');b.append(el('p','eyebrow',label),el('p','',asText(value)||'—'));parent.append(b)}
 function compose(parent,initial='',target=''){
@@ -177,4 +289,4 @@ $('#refresh').onclick=()=>reload(true);$('#runs').onchange=e=>{current=e.target.
 $('#search').oninput=()=>{if(['graph','board','list'].includes(tab))renderView()};$('#status-filter').onchange=()=>renderView();
 $('#clear-filter').onclick=()=>{$('#search').value='';$('#status-filter').value='';renderView()};
 $('#export-snapshot').onclick=()=>{if(!online)return setToast('Обновите данные перед экспортом.',true);if(confirm('Снимок может содержать рабочие сообщения. Сохранить только локально?'))download(JSON.stringify(data,null,2),'orca-snapshot.json')};
-try{let s=await request('/api/session');csrf=s.csrf;mode=s.mode;selectTab('attention');await reload();setInterval(()=>{if(!selected&&!busy&&!document.hidden&&tab!=='plan')reload()},30000)}catch(e){setToast(e.message,true)}
+try{let s=await request('/api/session');csrf=s.csrf;mode=s.mode;selectTab('attention');await reload();setInterval(()=>{if(!selected&&!busy&&!document.hidden&&!['plan','tracker'].includes(tab))reload()},30000)}catch(e){setToast(e.message,true)}
