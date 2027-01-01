@@ -1,0 +1,10 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Orca Control</title><link rel="stylesheet" href="/style.css"></head>
+<body><header><div class="brand"><div class="logo">O</div><div><h1>Orca Control</h1><p>Панель оркестрации</p></div></div><div class="headright"><span id="mode" class="pill">Подключение…</span><button id="refresh" class="secondary">Обновить</button></div></header>
+<div id="banner" role="status" class="notice">Загрузка состояния…</div>
+<main><section class="run"><div><p class="eyebrow">Рабочая сессия / Run</p><h2 id="objective">Загрузка…</h2></div><label>Выбрать сессию<select id="runs" aria-label="Выбрать сессию"></select></label></section>
+<div class="stats" id="stats"></div><nav class="tabs" aria-label="Представление"><button class="tab active" data-tab="graph">Граф задач</button><button class="tab" data-tab="board">Доска</button><button class="tab" data-tab="agents">Агенты</button><button class="tab" data-tab="messages">Сообщения</button><button class="tab" data-tab="gates">Согласования</button></nav>
+<section id="view" aria-live="polite"></section>
+<aside id="details" hidden></aside>
+<div id="toast" role="status"></div>
+</main><footer>Orca Control · 0.1 · Без автоматических коммитов, слияний и перехвата координатора.</footer><script type="module" src="/app.js"></script></body></html>
