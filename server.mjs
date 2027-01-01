@@ -7,6 +7,7 @@ import { join } from 'node:path';
 import { randomBytes, randomUUID } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { demo } from './demo.mjs';
+import { makeTracker } from './tracker.mjs';
 const exec=promisify(execFile), root=new URL('./public/',import.meta.url);
 const cli=process.env.ORCA_CLI || (process.platform==='linux' ? 'orca-ide' : 'orca');
 const live=process.argv.includes('--live'), port=Number(process.env.PORT||8788), token=randomBytes(32).toString('hex');
@@ -30,6 +31,7 @@ function auditView(){
  const latest=new Map();for(const r of auditRows)latest.set(r.operationId,r);
  return [...latest.values()].slice(-250).reverse().map(r=>r.phase==='intent'?{...r,phase:'unknown'}:r)
 }
+const tracker=await makeTracker({configFile:process.env.ORCA_CONTROL_PROJECTS_FILE,live});
 const validId=(x,prefix)=>typeof x==='string' && x.length<180 && new RegExp('^'+prefix+'[a-zA-Z0-9_.:-]+$').test(x);
 const safeSession=x=>validId(x,'orca_session_id:');
 function list(result,key){
@@ -102,10 +104,19 @@ const server=http.createServer(async(req,res)=>{
    if(req.method==='GET'&&u.pathname==='/api/audit')return write(res,200,{rows:auditView(),error:auditError});
    if(req.method==='GET'&&u.pathname==='/api/worktrees')return write(res,200,{worktrees:await getWorktrees()});
    if(req.method==='GET'&&u.pathname==='/api/history')return write(res,200,{history:await agentHistory(u.searchParams.get('id'))});
+   if(req.method==='GET'&&u.pathname==='/api/tracker/projects')return write(res,200,await tracker.catalog());
+   if(req.method==='GET'&&u.pathname==='/api/tracker/features')return write(res,200,await tracker.features(u.searchParams.get('project')));
+   if(req.method==='GET'&&u.pathname==='/api/tracker/feature')return write(res,200,await tracker.feature(u.searchParams.get('project'),u.searchParams.get('feature')));
    if(req.method==='GET'&&u.pathname==='/api/snapshot')return write(res,200,await readSnapshot(u.searchParams.get('run'),u.searchParams.get('fresh')==='1'));
-   if(req.method==='POST'&&u.pathname==='/api/message'){
+   if(req.method==='POST'&&['/api/message','/api/tracker/handoff'].includes(u.pathname)){
      if(req.headers.origin!=='http://'+host || req.headers['x-csrf-token']!==token)return write(res,403,{error:'Invalid request origin or token'});
-     const {id,text,confirmed,operationId:rawId}=await body(req);
+     const params=await body(req);
+     const {id,confirmed,operationId:rawId}=params;
+     let text=params.text, tracking={};
+     if(u.pathname==='/api/tracker/handoff'){
+      if(confirmed!==true||!safeSession(id))return write(res,400,{error:'Invalid or unconfirmed tracker handoff'});
+      try{const r=await tracker.prepareHandoff(params);text=r.text;tracking=r.meta}catch(e){return write(res,409,{error:problem(e)})}
+     }
      if(confirmed!==true||!safeSession(id)||typeof text!=='string'||text.trim().length<1||text.length>10000||text.trimStart().startsWith('--'))return write(res,400,{error:'Invalid or unconfirmed message'});
      const agents=await getAgents();
      const agent=agents.find(a=>sessionId(a)===id);
@@ -115,19 +126,19 @@ const server=http.createServer(async(req,res)=>{
      if(typeof operationId!=='string'||!/^[a-zA-Z0-9_-]{1,100}$/.test(operationId))return write(res,400,{error:'Invalid operation id'});
      if(operationIds.has(operationId))return write(res,409,{error:'Duplicate request: inspect audit and Orca; not resent'});
      operationIds.add(operationId); // reserve synchronously before any await
-     try{await journal({operationId,phase:'intent',session:id})}catch(e){operationIds.delete(operationId);throw e}
+     try{await journal({operationId,phase:'intent',session:id,...tracking})}catch(e){operationIds.delete(operationId);throw e}
      try{
        if(!live){
          demoState.messages.unshift({type:'user',subject:'Команда отправлена (демо)',body:text,sender:'Пользователь'});
-         await journal({operationId,phase:'demo',session:id});
+         await journal({operationId,phase:'demo',session:id,...tracking});
          return write(res,200,{demo:true,accepted:true,operationId})
        }
        const result=await call(['agent','send',id,text]);
        const accepted=result?.accepted===true;
        const requestId=typeof result?.requestId==='string'&&/^[a-zA-Z0-9_.:-]{1,150}$/.test(result.requestId)?result.requestId:undefined;
-       snapshotCache.clear();await journal({operationId,phase:accepted?'accepted':'unknown',session:id,...(requestId?{requestId}:{})});
+       snapshotCache.clear();await journal({operationId,phase:accepted?'accepted':'unknown',session:id,...tracking,...(requestId?{requestId}:{})});
        return write(res,200,{demo:false,receipt:result,operationId,accepted});
-     }catch(e){try{await journal({operationId,phase:'unknown',session:id})}catch{}return write(res,502,{error:'Send outcome unconfirmed; inspect Orca before retry. '+problem(e),operationId})}
+     }catch(e){try{await journal({operationId,phase:'unknown',session:id,...tracking})}catch{}return write(res,502,{error:'Send outcome unconfirmed; inspect Orca before retry. '+problem(e),operationId})}
    }
    write(res,404,{error:'Not found'});
  }catch(e){write(res,502,{error:problem(e)})}

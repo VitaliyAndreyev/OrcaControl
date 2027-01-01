@@ -1,0 +1,15 @@
+{
+  "projects": [
+    {
+      "id": "example-app",
+      "name": "Example C# application",
+      "repoRoot": "C:\\Projects\\ExampleApp"
+    },
+    {
+      "id": "example-shared",
+      "name": "Example with explicit shared tracker",
+      "repoRoot": "C:\\Projects\\Example2",
+      "trackerRoot": "C:\\ProjectTrackers\\Example2\\.scratch"
+    }
+  ]
+}
