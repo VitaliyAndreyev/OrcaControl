@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Orca Control</title><style>:root{color-scheme:dark;--bg:#0e151d;--surface:#16212c;--panel:#1b2936;--line:#314152;--text:#eaf1f8;--muted:#a8bac9;--mint:#69ddc1;--blue:#8eb8ff;--warning:#f8cb79;--red:#f98a9c;--radius:14px}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:16px/1.5 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}header{display:flex;justify-content:space-between;align-items:center;padding:22px max(24px,calc((100vw - 1300px)/2));border-bottom:1px solid var(--line);gap:16px}.brand,.headright{display:flex;align-items:center;gap:14px}.logo{height:44px;width:44px;display:grid;place-items:center;background:var(--mint);color:#163d34;border-radius:13px;font-size:26px;font-weight:800}h1,h2,h3,p{margin:0}h1{font-size:21px;letter-spacing:-.03em}.brand p,footer,.muted{color:var(--muted);font-size:14px}.pill{padding:6px 12px;border:1px solid var(--line);border-radius:99px;color:var(--mint);font-weight:600;font-size:14px}.notice{max-width:1300px;margin:20px auto 0;padding:12px 16px;border:1px solid #536043;color:var(--warning);background:#292c20;border-radius:10px;font-size:14px}main{max-width:1300px;margin:auto;padding:20px 24px 36px}.run{display:flex;justify-content:space-between;align-items:end;gap:20px;padding:12px 0 20px}.eyebrow{color:var(--muted);font-size:13px;font-weight:700;letter-spacing:.04em}.run h2{font-size:30px;font-weight:650;letter-spacing:-.04em}.run label{font-size:14px;color:var(--muted)}select,input,textarea,button{font:inherit}select,textarea,input{background:var(--surface);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:10px;width:100%;margin-top:5px}select{max-width:350px}.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}.stat{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:16px}.stat strong{font-size:30px;font-weight:650}.stat p{color:var(--muted);font-size:14px}.tabs{display:flex;gap:8px;overflow-x:auto;border-bottom:1px solid var(--line);margin:24px 0 16px}.tab{background:none;color:var(--muted);border:0;border-bottom:2px solid transparent;border-radius:0;padding:12px 14px;white-space:nowrap}.tab.active{color:var(--mint);border-bottom-color:var(--mint)}button{cursor:pointer;border:0;border-radius:9px;padding:10px 15px;font-weight:650;background:var(--mint);color:#143830}button:disabled{opacity:.55;cursor:not-allowed}button.secondary{background:var(--surface);border:1px solid var(--line);color:var(--text)}button:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--blue);outline-offset:3px}.graph{display:flex;gap:24px;overflow-x:auto;padding:12px 4px 22px;align-items:start}.column{min-width:225px;flex:1;display:grid;gap:12px}.column>h3{font-size:13px;color:var(--muted);font-weight:650;letter-spacing:.04em}.card{display:block;width:100%;text-align:left;background:var(--surface);color:var(--text);border:1px solid var(--line);border-radius:12px;padding:14px;box-shadow:0 6px 15px #0001;font-weight:400}.card:hover{border-color:var(--blue)}.card strong{display:block;font-weight:650;font-size:16px;margin:6px 0}.card p{font-size:14px;color:var(--muted);overflow-wrap:anywhere}.status{display:inline-flex;font-size:13px;font-weight:650;border-radius:99px;border:1px solid var(--line);padding:3px 8px;color:var(--muted)}.completed,.done{color:var(--mint)}.working,.dispatched,.ready{color:var(--blue)}.blocked,.pending,.needs_you{color:var(--warning)}.failed{color:var(--red)}.stack{display:grid;gap:12px;max-width:900px}.row{display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--surface);border:1px solid var(--line);padding:16px;border-radius:12px}.row>div{min-width:0}.row p{overflow-wrap:anywhere}.row h3{font-size:17px}.section-title{font-size:18px;margin:4px 0 12px}.details{margin-top:24px;background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:20px}.details h3{margin:8px 0}.details p{white-space:pre-wrap;overflow-wrap:anywhere}.detailhead{display:flex;justify-content:space-between;gap:12px;align-items:center}.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:16px 0}textarea{min-height:110px;resize:vertical}.empty{padding:24px;border:1px dashed var(--line);color:var(--muted);border-radius:12px}.error{color:var(--red)}#toast{position:sticky;bottom:10px;margin-top:12px;color:var(--mint);white-space:pre-wrap;overflow-wrap:anywhere}footer{border-top:1px solid var(--line);padding:20px;text-align:center}.dependency{margin-top:10px;padding-top:8px;border-top:1px solid var(--line);font-size:13px;color:var(--muted)}@media(max-width:700px){header{padding:14px 16px}.headright{gap:7px}.headright button{font-size:13px;padding:8px}.brand p{display:none}.brand{gap:9px}.logo{width:36px;height:36px}.brand h1{font-size:18px}.notice{margin:12px 16px 0}main{padding:12px 16px 28px}.run{display:block}.run h2{font-size:24px;margin:4px 0 14px}.run select{max-width:100%}.stats{grid-template-columns:repeat(2,1fr);gap:8px}.stat{padding:12px}.stat strong{font-size:24px}.tabs{margin-top:16px}.column{min-width:240px}.row{align-items:flex-start;flex-wrap:wrap}.grid2{grid-template-columns:1fr}}
+.graph-inner{display:flex;position:relative;gap:46px;min-width:max-content;align-items:start;padding:0 12px 12px}.graph-inner .column{min-width:215px;width:215px;position:relative;z-index:1}.edges{position:absolute;inset:0;pointer-events:none;z-index:0;overflow:visible}.edge{fill:none;stroke:#506273;stroke-width:2;stroke-dasharray:4 4}.edge-done{stroke:var(--mint);stroke-dasharray:none}.details form{display:grid;gap:12px;max-width:760px}.details form button{justify-self:start}.details form p{font-size:14px}
+</style></head>
+<body><header><div class="brand"><div class="logo">O</div><div><h1>Orca Control</h1><p>Панель оркестрации</p></div></div><div class="headright"><span id="mode" class="pill">Подключение…</span><button id="refresh" class="secondary">Обновить</button></div></header>
+<div id="banner" role="status" class="notice">Загрузка состояния…</div>
+<main><section class="run"><div><p class="eyebrow">Рабочая сессия / Run</p><h2 id="objective">Загрузка…</h2></div><label>Выбрать сессию<select id="runs" aria-label="Выбрать сессию"></select></label></section>
+<div class="stats" id="stats"></div><nav class="tabs" aria-label="Представление"><button class="tab active" data-tab="graph">Граф задач</button><button class="tab" data-tab="board">Доска</button><button class="tab" data-tab="agents">Агенты</button><button class="tab" data-tab="messages">Сообщения</button><button class="tab" data-tab="gates">Согласования</button></nav>
+<section id="view" aria-live="polite"></section>
+<aside id="details" hidden></aside>
+<div id="toast" role="status"></div>
+</main><footer>Orca Control · 0.1 · Без автоматических коммитов, слияний и перехвата координатора.</footer><script type="module">const demo = {
+  runs: [{id:"run_demo",objective:"Demo Project · управление задачами",status:"active"}],
+  tasks: [
+    {id:"task_spec",title:"Утвердить спецификацию",spec:"Определить ожидаемое поведение новой функции.",status:"completed",deps:[]},
+    {id:"task_model",title:"Реализовать новую функцию",spec:"Реализовать согласованное изменение в отдельной ветке. Не выполнять commit или push.",status:"dispatched",deps:["task_spec"],agent:"Codex"},
+    {id:"task_tests",title:"Подготовить тесты",spec:"Проверить основной сценарий и граничные случаи.",status:"dispatched",deps:["task_spec"],agent:"OpenCode"},
+    {id:"task_review",title:"Проверить изменения",spec:"Сравнить реализацию со спецификацией и проверить результат тестов.",status:"pending",deps:["task_model","task_tests"],agent:"Claude Code"},
+    {id:"task_docs",title:"Подготовить инструкцию",spec:"Черновик документации после проверки.",status:"pending",deps:["task_review"]},
+    {id:"task_accept",title:"Приёмка пользователем",spec:"Владелец проверяет diff; только он выполняет commit и merge.",status:"blocked",deps:["task_docs"]},
+  ],
+  gates:[{id:"gate_demo",taskId:"task_accept",status:"pending",question:"Разрешить приёмку после завершения проверки?",options:["yes","no"]}],
+  messages:[{type:"status",subject:"Спецификация утверждена",body:"Координатор передал задачи исполнителям.",sender:"Claude Code"}, {type:"question",subject:"Уточнение",body:"Нужно ли проверять поведение при неверном вводе?",sender:"OpenCode"}],
+  agents:[{id:"orca_session_id:00000000-0000-4000-8000-000000000001",name:"Claude Code · координатор",state:"working",surface:"chat"},{id:"orca_session_id:00000000-0000-4000-8000-000000000002",name:"Codex",state:"working",surface:"chat"},{id:"orca_session_id:00000000-0000-4000-8000-000000000003",name:"OpenCode",state:"working",surface:"chat"}]
+};
+ 
+const nativeDemo=structuredClone(demo);
+window.fetch=async (url, opts={})=>{
+ let data;
+ if(url==='/api/session') data={mode:'demo',csrf:'offline-demo'};
+ else if(url.startsWith('/api/snapshot')) data={mode:'demo',runId:'run_demo',...nativeDemo,errors:[]};
+ else if(url==='/api/message' && opts.method==='POST') {let m=JSON.parse(opts.body);if(m.confirmed!==true) return new Response(JSON.stringify({error:'Not confirmed'}),{status:403});nativeDemo.messages.unshift({type:'user',subject:'Команда отправлена (демо)',body:m.text,sender:'Пользователь'});data={demo:true,accepted:true};}
+ else return new Response(JSON.stringify({error:'Demo only'}),{status:404});
+ return new Response(JSON.stringify(data),{status:200,headers:{'Content-Type':'application/json'}});
+};
+const $=q=>document.querySelector(q);
+let csrf='', mode='demo', data={}, current='', tab='graph', selected=null, busy=false, loading=false;
+const statuses={completed:'Готово',dispatched:'В работе',pending:'Ожидает',ready:'Готово к запуску',blocked:'Заблокировано',failed:'Ошибка',working:'В работе',done:'Завершён',idle:'Свободен',active:'Активна',needs_you:'Нужен ответ'};
+function el(tag,cls,text){const e=document.createElement(tag);if(cls)e.className=cls;if(text!==undefined)e.textContent=String(text);return e}
+function first(o,...ks){for(const k of ks)if(o?.[k]!=null && o[k]!== '')return o[k]}
+function id(o){return String(first(o,'id','taskId','task_id','runId','run_id')||'')}
+function title(o){return String(first(o,'title','name','displayName','display_name','taskTitle','task_title','objective','spec')||id(o)||'Без названия')}
+function state(o){return String(first(o,'status','state')||'unknown')}
+function deps(o){let v=first(o,'deps','dependencies','dependencyIds','dependency_ids');if(typeof v==='string'){try{v=JSON.parse(v)}catch{v=v.split(',').map(x=>x.trim()).filter(Boolean)}}return Array.isArray(v)?v.map(x=>typeof x==='object'?id(x):String(x)):[]}
+function agentId(o){let x=String(first(o,'orcaSessionId','orca_session_id','sessionId','session_id','id')||'');return !x?'':x.startsWith('orca_session_id:')?x:'orca_session_id:'+x}
+function asText(v){return v==null?'':typeof v==='string'?v:JSON.stringify(v,null,2)}
+function badge(s){return el('span','status '+s.replace(/[^\w-]/g,''),statuses[s]||s)}
+function setToast(t,err=false){$('#toast').textContent=t;$('#toast').className=err?'error':''}
+async function request(path,opts){const r=await fetch(path,{cache:'no-store',...opts});const j=await r.json();if(!r.ok)throw Error(j.error||'Ошибка сервера');return j}
+function selectTab(name){tab=name;document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('active',b.dataset.tab===name));selected=null;$('#details').hidden=true;renderView()}
+async function reload(){
+ if(loading||busy)return;loading=true;$('#refresh').disabled=true;
+ try{
+  data=await request('/api/snapshot'+(current?'?run='+encodeURIComponent(current):''));current=data.runId||'';mode=data.mode;
+  $('#mode').textContent=mode==='live'?'Подключение Orca':'Демо · без подключения';
+  const notice=mode==='live'?'Локальный режим. Команды отправляются через Orca в выбранный чат.':'Демонстрационные данные тестового проекта. Действия не запускают реальных агентов.';
+  $('#banner').textContent=notice+(data.errors?.length?' · Недоступны: '+data.errors.map(e=>e.section).join(', '):'');
+  if(data.errors?.length)$('#banner').title=data.errors.map(e=>e.section+': '+e.message).join('\n');
+  $('#runs').replaceChildren();(data.runs||[]).forEach(r=>{const o=el('option','',title(r));o.value=id(r);$('#runs').append(o)});$('#runs').value=current;
+  $('#objective').textContent=title((data.runs||[]).find(r=>id(r)===current)||{title:'Нет активных сессий'});
+  renderStats();renderView();if(selected)renderDetails(selected)
+ }catch(e){$('#banner').textContent='Нет актуального соединения: '+e.message;$('#mode').textContent='Ошибка подключения';setToast('Показанные ранее данные могут быть устаревшими.',true)}
+ finally{loading=false;$('#refresh').disabled=false}
+}
+function renderStats(){
+ const t=data.tasks;const vals=[['Задачи',t?t.length:'—'],['В работе',t?t.filter(x=>state(x)==='dispatched').length:'—'],['Завершено',t?t.filter(x=>state(x)==='completed').length:'—'],['Согласования',data.gates?data.gates.filter(x=>['pending','open','blocked'].includes(state(x))).length:'—']];
+ $('#stats').replaceChildren(...vals.map(([label,val])=>{let e=el('article','stat');e.append(el('strong','',val),el('p','',label));return e}))
+}
+function taskCard(t,tasks){const c=el('button','card');c.type='button';c.dataset.taskId=id(t);c.append(badge(state(t)),el('strong','',title(t)));let a=first(t,'agent','harness','assignee','model');if(a)c.append(el('p','',typeof a==='string'?a:asText(a)));
+ let parents=deps(t);if(parents.length)c.append(el('div','dependency','Зависит от: '+parents.map(p=>title(tasks.find(x=>id(x)===p)||{id:p})).join(' · ')));
+ c.onclick=()=>openDetails('task',id(t));return c}
+function empty(text){$('#view').replaceChildren(el('div','empty',text))}
+function graph(tasks){ 
+ const depths=new Map(), byId=new Map(tasks.map(t=>[id(t),t]));
+ function depth(key,seen=new Set()){if(depths.has(key))return depths.get(key);if(seen.has(key)||!byId.has(key))return 0;const path=new Set(seen);path.add(key);const d=Math.min(12,Math.max(-1,...deps(byId.get(key)).filter(x=>byId.has(x)).map(x=>depth(x,path)))+1);depths.set(key,d);return d}
+ tasks.forEach(t=>depth(id(t)));
+ const scroll=el('div','graph');const inner=el('div','graph-inner');const cols=new Map();
+ [...tasks].sort((a,b)=>depth(id(a))-depth(id(b))).forEach(t=>{let d=depth(id(t));if(!cols.has(d)){let col=el('div','column');col.append(el('h3','','ЭТАП '+(d+1)));inner.append(col);cols.set(d,col)}cols.get(d).append(taskCard(t,tasks))});
+ scroll.append(inner);$('#view').replaceChildren(scroll);
+ requestAnimationFrame(()=>{if(!inner.isConnected)return;const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg');svg.classList.add('edges');svg.setAttribute('width',inner.scrollWidth);svg.setAttribute('height',inner.scrollHeight);let r=inner.getBoundingClientRect();const cards=new Map([...inner.querySelectorAll('.card')].map(c=>[c.dataset.taskId,c]));for(const t of tasks){let dest=cards.get(id(t));if(!dest)continue;for(let p of deps(t)){let src=cards.get(p);if(!src)continue;let a=src.getBoundingClientRect(),b=dest.getBoundingClientRect(),x=a.right-r.left,y=a.top+a.height/2-r.top,X=b.left-r.left,Y=b.top+b.height/2-r.top,m=(x+X)/2;let path=document.createElementNS(ns,'path');path.setAttribute('d','M'+x+' '+y+' C'+m+' '+y+' '+m+' '+Y+' '+X+' '+Y);path.setAttribute('class','edge '+(state(byId.get(p))==='completed'?'edge-done':''));svg.append(path)}}inner.prepend(svg)})
+}
+function board(tasks){const g=el('div','graph');for(const s of ['pending','ready','dispatched','blocked','completed','failed','unknown']){let ts=tasks.filter(t=>s==='unknown'?!['pending','ready','dispatched','blocked','completed','failed'].includes(state(t)):state(t)===s);if(s==='unknown'&&!ts.length)continue;let c=el('div','column');c.append(el('h3','',(statuses[s]||'Другое')+' · '+ts.length));ts.forEach(t=>c.append(taskCard(t,tasks)));g.append(c)}$('#view').replaceChildren(g)}
+function row(head,sub,stat,btn){let r=el('article','row');let a=el('div');a.append(el('h3','',head),el('p','muted',sub));r.append(a);if(stat)r.append(badge(stat));if(btn)r.append(btn);return r}
+function renderView(){
+ if(tab==='graph'||tab==='board'){if(data.tasks===null)return empty('Состояние задач недоступно. Orca не вернул данные.');if(!data.tasks?.length)return empty('Нет задач для выбранной сессии.');return tab==='graph'?graph(data.tasks):board(data.tasks)}
+ const wrap=el('div','stack');
+ if(tab==='agents'){if(data.agents===null)return empty('Список агентов недоступен.');(data.agents||[]).forEach(a=>{let b=el('button','secondary','Написать');b.onclick=()=>openDetails('agent',agentId(a));wrap.append(row(title(a),agentId(a),state(a),b))})}
+ if(tab==='messages'){if(data.messages===null)return empty('Почтовый ящик недоступен. Сообщения не помечаются прочитанными.');(data.messages||[]).forEach(m=>{let x=row(String(first(m,'subject','type')||'Сообщение'),asText(first(m,'body','message','payload','text')||m),null);wrap.append(x)})}
+ if(tab==='gates'){if(data.gates===null)return empty('Согласования недоступны.');(data.gates||[]).forEach(g=>{const b=el('button','secondary','Ответить через координатора');b.onclick=()=>openDetails('gate',id(g));wrap.append(row(String(first(g,'question','title')||'Согласование'),id(g)+' · '+asText(g.options),state(g),b))})}
+ if(!wrap.children.length)return empty('Пока нет данных.');$('#view').replaceChildren(wrap)
+}
+function openDetails(kind,key){selected={kind,key};renderDetails(selected);$('#details').scrollIntoView({behavior:'smooth',block:'nearest'})}
+function detailText(parent,label,value){let b=el('div');b.append(el('p','eyebrow',label),el('p','',asText(value)||'—'));parent.append(b)}
+function compose(parent,initial='',target=''){
+ let form=el('form');let lab=el('label','','Кому отправить');let select=el('select');select.required=true;let def=el('option','','Выбери чат агента…');def.value='';select.append(def);
+ (data.agents||[]).forEach(a=>{let v=agentId(a);if(!v)return;let opt=el('option','',title(a));opt.value=v;select.append(opt)});select.value=target;lab.append(select);
+ let label=el('label','','Сообщение / поручение');let area=el('textarea');area.value=initial;area.required=true;area.maxLength=10000;label.append(area);
+ let button=el('button','','Отправить поручение');button.type='submit';let note=el('p','muted','Orca примет сообщение в чат. Это не гарантирует начала или завершения задачи. Терминальные сессии могут отклонить команду.');
+ form.append(lab,label,button,note);
+ form.onsubmit=async ev=>{ev.preventDefault();if(busy)return;let a=select.value,t=area.value.trim();if(!a||!t)return;if(!window.confirm('Отправить поручение выбранному агенту?\n\n'+t.slice(0,600)))return;busy=true;button.disabled=true;setToast('Отправляю…');try{let r=await request('/api/message',{method:'POST',headers:{'Content-Type':'application/json','X-CSRF-Token':csrf},body:JSON.stringify({id:a,text:t,confirmed:true})});setToast(r.demo?'Демо: сообщение добавлено.':'Orca вернула квитанцию: '+asText(r.receipt));area.value='';selected=null;$('#details').hidden=true;selectTab('messages')}catch(e){setToast('Не подтверждено: '+e.message+' Не повторяй автоматически.',true)}finally{busy=false;button.disabled=false;await reload()}}
+ parent.append(form)
+}
+function renderDetails(sel){
+ const panel=$('#details');panel.hidden=false;panel.className='details';panel.replaceChildren();let close=el('button','secondary','Закрыть');close.onclick=()=>{selected=null;panel.hidden=true};let head=el('div','detailhead');let obj=sel.kind==='task'?(data.tasks||[]).find(t=>id(t)===sel.key):sel.kind==='agent'?(data.agents||[]).find(t=>agentId(t)===sel.key):(data.gates||[]).find(t=>id(t)===sel.key);if(!obj){panel.hidden=true;return}
+ head.append(el('h3','',sel.kind==='gate'?(obj.question||'Согласование'):title(obj)),close);panel.append(head,badge(state(obj)));let fields=el('div','grid2');detailText(fields,'ID',sel.key);
+ if(sel.kind==='task'){detailText(fields,'Зависимости',deps(obj).join(', '));detailText(fields,'Описание',first(obj,'spec','description'));detailText(fields,'Результат',first(obj,'result','output'));panel.append(fields);compose(panel,'Проверь состояние задачи '+sel.key+' («'+title(obj)+'»). Не выполняй коммиты, push или merge. Сообщи, что требуется для продолжения.')}
+ else if(sel.kind==='gate'){detailText(fields,'Варианты',obj.options);panel.append(fields);compose(panel,'По согласованию '+sel.key+' («'+(obj.question||'')+'») мой ответ: ')}
+ else {detailText(fields,'Агент',first(obj,'agent','provider','surface','type'));panel.append(fields);compose(panel,'',sel.key)}
+}
+// Keep draft text intact while a detail form is open. Manual refresh can replace it.
+document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>selectTab(b.dataset.tab));$('#refresh').onclick=reload;$('#runs').onchange=e=>{current=e.target.value;selected=null;$('#details').hidden=true;reload()};
+try{let s=await request('/api/session');csrf=s.csrf;mode=s.mode;await reload();setInterval(()=>{if(!selected&&!busy&&!document.hidden)reload()},10000)}catch(e){setToast(e.message,true)}
+</script></body></html>
